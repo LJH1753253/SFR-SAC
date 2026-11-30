@@ -54,13 +54,6 @@ bash run_revision.sh smoke
 
 The full result package does not include large checkpoints or replay buffers. Historical run directories remain in the repository history and under `results/revision_20261108/` for provenance; they are not the primary reader entry point.
 
-## Limitations
-
-- Aggregate cost and BFSR do not guarantee per-device reliability.
-- The AP-independent ablation becomes degenerate when all candidate AP gains are symmetric.
-- Numerical and model-based baselines may use simulator information unavailable to the learned actor.
-- Reported decision latency excludes state acquisition, signaling, and actuation.
-- Some revision controls use three paired deployments; the canonical Fair-Critics and Per-slot container rerun uses five pairs.
 
 ## Repository Layout
 
