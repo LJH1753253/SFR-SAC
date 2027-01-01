@@ -1,9 +1,29 @@
 # Per-deployment result coverage and consistency
 
 Scope: R1 draft 2 (2026-12-31), using the table numbers in the clean PDFs.
-“Covered” means that the repository working tree contains the per-deployment
-evaluation summaries. It does not imply that the new files have been pushed.
+“Covered” means that the public repository contains per-deployment
+evaluation summaries. The six additional datasets were published in
+`f2e253bb0bedc6ed1c89d0d0dceddddbe27d1c2d`.
 All CSV paths below are relative to `results/paper/`.
+
+## Public data inventory
+
+| File under [`per_seed/`](per_seed/) | Records | Settings | Deployment coverage |
+|---|---:|---:|---|
+| `main_study_per_seed.csv` | 245 | 49 | 5 each; 220 distinct test IDs |
+| `cpo_per_seed.csv` | 50 | 10 | 5 each |
+| `confirmation_per_seed.csv` | 60 | 12 | 5 each; see the full archive matrix below |
+| `fair_critics_per_seed.csv` | 35 | 9 | 4 settings with 5 each; 5 with 3 each |
+| `per_slot_per_seed.csv` | 20 | 4 | 5 each; 30 evaluation episodes per deployment |
+| `penalty_form_per_seed.csv` | 18 | 6 | 3 each |
+| `mismatch_per_seed.csv` | 54 | 18 | 3 each |
+| `horizon_per_seed.csv` | 18 | 6 | 3 each |
+| `ap_per_seed.csv` | 21 | 7 | 3 each |
+| `main_N65_SFR_per_seed.csv` | 5 | 1 | 5; main-study overlap retained for checkpoint provenance |
+| `near_zero_offloading_N70.csv` | 5 | 1 | 5; diagnostic on frozen main-study checkpoints |
+
+These are 531 CSV rows, not 531 independent deployments. The separate
+`paired_comparisons.csv` has 15 derived comparison rows and is not included.
 
 ## Mapping to reported results
 
@@ -30,6 +50,25 @@ All CSV paths below are relative to `results/paper/`.
 Table I and Tables S-I/S-II list environment settings, learning configuration,
 and baseline settings, not deployment results. The existing N=65 and N=70
 diagnostic exports are unchanged.
+
+## Mapping to response evidence
+
+| Location or claim | Data file(s) under `per_seed/` unless noted | Evidence |
+|---|---|---|
+| R1.3 / R2.2: aggregate, slot-level and per-device reliability at N=70 | `main_study_per_seed.csv`, main / split_exact / N=70 | Five deployment-level summaries; Table VII |
+| R1.4: local, edge-delivery and MEC-service failure | `main_study_per_seed.csv`, main / split_exact / N=70 | Component means in Table III |
+| R1.5: budget slack, energy, BFSR and slot P95 | `main_study_per_seed.csv` (budget sweep); `penalty_form_per_seed.csv` (hinge rows) | Five deployments for the sweep; separate three-deployment hinge study for slot P95 |
+| R1.6: 1.75 ms evaluation-loop timing vs 1.23 ms dedicated benchmark | `per_slot_per_seed.csv` (actor); `tables/latency.csv` (SFR-SAC / N=70 / trained) | Five per-deployment medians vs one CPU benchmark summary; timing samples are not published |
+| R2.1 / R2.3: critic/actor attribution, paired uncertainty and deployment counts | `fair_critics_per_seed.csv`, `confirmation_per_seed.csv`, `paired_comparisons.csv` and the relevant control CSVs listed above | Main-test and confirmation-stream results kept separate; paired intervals are derived |
+| R2.6: incomplete ED-slot proxy | `main_study_per_seed.csv`, `confirmation_per_seed.csv` | Table VII maps to the archived `task_failure_percent` field |
+| Prior resubmission response: near-zero offloading at N=70 | `near_zero_offloading_N70.csv` | 11,840 of 7,000,000 device-slot decisions; 0.169143%, requested/executed counts equal |
+
+The near-zero claim is in the archived November response supplied alongside
+draft 2, not in the active R1 response. The file is retained and listed in the
+data-availability inventory. R1.1, R1.2, R2.5 and R2.7 principally discuss
+model scope, algorithm behavior, notation or literature rather than additional
+deployment results. R2.4 and the manuscript data-availability statements point
+to the public data inventory, not to the full historical archives.
 
 ## Files added and provenance
 
@@ -148,8 +187,15 @@ archives and RNG streams were kept separate.
 - The export level is one summary per deployment, not every slot or device
   trace. Within a summary, unavailable or inapplicable metrics are not
   imputed. No experiment, training, or evaluation was run for this export.
+- Both five-row diagnostic files were matched to the corresponding main-study
+  task IDs and archived checkpoint bytes and configuration fingerprints. At
+  N=65, mean +/- sample SD is 9.209346 +/- 0.427495% for failure and
+  9.042879 +/- 2.440721 mJ/device/slot for energy. Near-zero counts sum to
+  11,840 requested and 11,840 executed; the pooled proportion is 0.169143%.
+- Independent checks reproduce the R2.1 energy-gap fraction (87.95%), the
+  19.522 pp BFSR difference, and the Table V paired failure/energy intervals.
 
-## Data-availability wording (after publication)
+## Data availability
 
 Per-deployment evaluation summaries are provided as CSV files under
 `results/paper/per_seed/` for the main comparison and sensitivity analyses,

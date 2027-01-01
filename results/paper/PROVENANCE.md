@@ -11,6 +11,15 @@
 
 ## Supplementary Per-Seed Statistics
 
+The eleven files in the [coverage inventory](R2_4_DATA_AUDIT.md#public-data-inventory)
+include the main study, the canonical container comparisons, the reported
+revision and confirmation controls, and two checkpoint-linked diagnostics.
+The N=65 diagnostic repeats the main metrics to retain checkpoint identity;
+the N=70 diagnostic uses the same frozen policies but measures offloading
+decisions, not another training replicate. The paired-comparisons file is a
+derived summary, and the independent latency table contains only benchmark
+percentiles, not per-deployment or individual timing records.
+
 [main_study_per_seed.csv](per_seed/main_study_per_seed.csv) contains 245
 per-deployment records for 49 settings, with five paired training and layout
 seeds per setting. It covers the five-method, five-scale main comparison and

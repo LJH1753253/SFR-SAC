@@ -9,6 +9,7 @@
     "source": "results/final/tables/main_results.csv",
     "supporting_source": "results/paper/summary/evidence5_summary.csv",
     "per_seed_source": "results/paper/per_seed/main_study_per_seed.csv",
+    "source_digest": "e942cebacf7dd4896d0a5b5647a47fb9c8246d7982c2fe21d72ba58b2f01d7d3",
     "scope": "N=50,55,60,65,70; SFR-SAC, Penalty SAC, Safe TD3, Lyapunov-inspired rule, Vanilla SAC",
     "completed_pairs": 5,
     "units": {"cost": "percent", "energy": "mJ/device/slot", "bfsr": "percent"},
@@ -94,6 +95,29 @@
     }
   },
   "figure_script": "scripts/plot_paper_results.py",
+  "deployment_diagnostics": {
+    "n65_sfr": {
+      "path": "results/paper/per_seed/main_N65_SFR_per_seed.csv",
+      "parent_study": "main_results",
+      "N": 65,
+      "variant": "split_exact",
+      "pairs": 5,
+      "note": "Overlapping main-study evaluations with checkpoint hashes and configuration fingerprints."
+    },
+    "n70_near_zero": {
+      "path": "results/paper/per_seed/near_zero_offloading_N70.csv",
+      "parent_study": "main_results",
+      "N": 70,
+      "variant": "split_exact",
+      "pairs": 5,
+      "note": "Deterministic diagnostic on the frozen main-study checkpoints and evaluation streams."
+    }
+  },
+  "paired_comparisons": {
+    "path": "results/paper/per_seed/paired_comparisons.csv",
+    "kind": "derived paired statistics",
+    "per_deployment": false
+  },
   "validator": "scripts/validate_paper_results.py",
   "contact_sheet": "results/paper/figures/Figures_contact_sheet.pdf",
   "lambda_diagnostics": "results/paper/LAMBDA_DIAGNOSTICS.md"

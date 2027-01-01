@@ -21,7 +21,8 @@ The canonical Paper1 results are under [`results/paper/`](results/paper/):
 - [`figures/Figures_contact_sheet.pdf`](results/paper/figures/Figures_contact_sheet.pdf): contact sheet for rapid visual inspection;
 - [`tables/`](results/paper/tables/): canonical CSV and LaTeX tables;
 - [`summary/`](results/paper/summary/): aggregate exports that are not independent per-seed records;
-- [`per_seed/`](results/paper/per_seed/): true paired per-seed evidence for Fair Critics and Per-slot.
+- [`per_seed/`](results/paper/per_seed/): per-deployment evaluation summaries for the main study, Fair Critics, per-slot optimization, and the reported controls. The directory also contains two checkpoint-linked diagnostics and a separate derived paired-comparisons file;
+- [Data coverage](results/paper/R2_4_DATA_AUDIT.md): maps manuscript and supplementary results to the corresponding data files. The independent CPU microbenchmark is available as [summary percentiles](results/paper/tables/latency.csv), not individual timing samples;
 - [`LAMBDA_DIAGNOSTICS.md`](results/paper/LAMBDA_DIAGNOSTICS.md): recorded lambda result and code-level qualification.
 
 The public root keeps the final research entry points. Historical development runbooks and preflight notes are retained under [`docs/archive/`](docs/archive/) and are not part of the primary reader path.

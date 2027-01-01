@@ -28,7 +28,12 @@ REVISION_STAGES = ("cpo", "penalty_form", "mismatch", "horizon", "ap")
 
 def read_csv(path):
     with path.open(encoding="utf-8-sig", newline="") as stream:
-        return list(csv.DictReader(stream))
+        reader = csv.DictReader(stream)
+        fields = reader.fieldnames
+        rows = list(reader)
+    if not fields or len(fields) != len(set(fields)) or any(None in row or None in row.values() for row in rows):
+        raise ValueError(f"Malformed CSV: {path.name}")
+    return rows
 
 
 def mean(values):
@@ -61,6 +66,134 @@ def compare_aggregate(seed_rows, summary_rows, key, metrics, failures):
 def published_number(actual, published):
     places = len(published.partition(".")[2])
     return abs(actual - float(published)) <= 0.5 * 10 ** -places + 1e-10
+
+
+def validate_main_and_diagnostics(sources, summary_rows, failures):
+    main = sources["main_results"]
+    rows = read_csv(ROOT / main["per_seed_source"])
+    expected = {setting_identity(r): r for r in summary_rows if r["split"] == "fill"}
+    groups, task_signatures = defaultdict(list), {}
+    for row in rows:
+        key = setting_identity(row)
+        groups[key].append(row)
+        n, seed = int(row["N"]), int(row["train_seed"])
+        check(row["source_digest"] == main["source_digest"] and row["split"] == "fill"
+              and row["evaluation_origin"] in {"fill", "original_ch5_fixed_test"}
+              and int(row["evaluation_rng_seed"]) == 2900000 + 100 * n + seed
+              and row["eval_episodes"] == "100" and row["eval_slots"] == "20000",
+              f"Main-study source or protocol mismatch: {key}/{seed}", failures)
+        for field in ("evaluation_task_id", "train_task_id"):
+            check(bool(re.fullmatch(r"[0-9a-f]{16}", row[field])), f"Invalid main-study {field}: {key}", failures)
+        signature = tuple(row[k] for k in ("train_task_id", "N", "train_seed", "layout_seed", "evaluation_rng_seed",
+                                           "cost_percent", "energy_mJ_device_slot", "bfsr_percent"))
+        check(all(math.isfinite(float(row[k])) for k in ("cost_percent", "energy_mJ_device_slot", "bfsr_percent")),
+              f"Missing or non-finite main-study metric: {key}/{seed}", failures)
+        check(task_signatures.setdefault(row["evaluation_task_id"], signature) == signature,
+              f"Conflicting reused main-study evaluation: {row['evaluation_task_id']}", failures)
+    check(groups.keys() == expected.keys(), "Main-study settings do not match the summary", failures)
+    for key, group in groups.items():
+        if key not in expected:
+            continue
+        ref = expected[key]
+        pairs = int(ref["expected_seeds"])
+        check(len(group) == pairs == int(ref["completed_seeds"])
+              and {(int(r["train_seed"]), int(r["layout_seed"])) for r in group} == {(i, 1000+i) for i in range(pairs)}
+              and len({r["evaluation_task_id"] for r in group}) == pairs,
+              f"Duplicate or missing main-study deployment: {key}", failures)
+        validate_moments(group, ref, key, failures)
+    diagnostics = sources["deployment_diagnostics"]
+    for name, entry in diagnostics.items():
+        data = read_csv(ROOT / entry["path"])
+        parents = {r["train_seed"]: r for r in rows if r["experiment"] == "main"
+                   and r["N"] == str(entry["N"]) and r["variant"] == entry["variant"]}
+        check(len(data) == entry["pairs"] == len(parents)
+              and {r["train_seed"] for r in data} == parents.keys(), f"Missing diagnostic deployments: {name}", failures)
+        totals = [0, 0]
+        for row in data:
+            parent = parents[row["train_seed"]]
+            check(all(row[k] == parent[k] for k in ("N", "layout_seed", "train_task_id",
+                                                     "evaluation_task_id", "evaluation_rng_seed"))
+                  and row["evaluation_episodes"] == parent["eval_episodes"]
+                  and int(row["evaluation_episodes"]) * int(row["slots_per_episode"]) == int(parent["eval_slots"]),
+                  f"Diagnostic parent mismatch: {name}/{row['train_seed']}", failures)
+            for field, size in (("checkpoint_config_fingerprint", 16), ("checkpoint_sha256", 64)):
+                check(bool(re.fullmatch(r"[0-9a-f]{%d}" % size, row[field])), f"Invalid diagnostic {field}: {name}", failures)
+            if name == "n65_sfr":
+                check(row["failure_percent"] == parent["cost_percent"]
+                      and row["energy_mJ_device_slot"] == parent["energy_mJ_device_slot"],
+                      "N65 diagnostic metrics differ from main study", failures)
+            elif name == "n70_near_zero":
+                requested, executed, count = (int(row[k]) for k in ("requested_near_zero_count",
+                                                                   "executed_near_zero_count", "total_decisions"))
+                check(row["M"] == "6" and 0 <= requested == executed <= count
+                      and count == int(row["N"]) * int(parent["eval_slots"])
+                      and float(row["max_abs_requested_executed_difference"]) == 0
+                      and math.isclose(float(row["near_zero_percent"]), 100 * executed / count, abs_tol=1e-12),
+                      "Near-zero diagnostic counts or percentage disagree", failures)
+                totals[0] += executed
+                totals[1] += count
+        if name == "n70_near_zero":
+            check(totals == [11840, 7000000], "Near-zero frozen totals disagree", failures)
+
+
+def validate_moments(rows, ref, key, failures):
+    for col, expected in ref.items():
+        if not col.endswith(("_mean", "_std")):
+            continue
+        metric, moment = col.rsplit("_", 1)
+        vals = [float(r[metric]) for r in rows if r.get(metric)]
+        if not expected:
+            check(not vals, f"Unexpected {key}/{col}", failures)
+        else:
+            check(len(vals) == len(rows) and len(vals) >= 2
+                  and math.isclose((mean if moment == "mean" else statistics.stdev)(vals),
+                                   float(expected), abs_tol=1e-10), f"Mismatch: {key}/{col}", failures)
+
+
+def validate_container_rows(sources, dataset, rows, table, failures):
+    entry = sources[dataset]
+    check(rows == read_csv(ROOT / entry["per_seed_source"]), f"{dataset} differs from canonical container export", failures)
+    container = ROOT / entry["source"]
+    root = container.parent.parent
+    seen, groups = set(), defaultdict(list)
+    manifest = json.loads((root / "raw/manifest.json").read_text(encoding="utf-8"))
+    tasks = {r["id"]: r for r in manifest["tasks"]}
+    for row in rows:
+        seed, layout = int(row["training_seed"]), int(row["layout_seed"])
+        task_id = row["task_id"]
+        check(task_id not in seen and layout == 1000 + seed
+              and int(row["test_rng_seed"]) == 2907000 + seed, f"Duplicate or invalid container deployment: {task_id}", failures)
+        seen.add(task_id)
+        task = tasks[task_id]
+        kind = "test" if dataset == "fair_critics" else "per_slot"
+        relative = f"raw/{kind}/{task_id}"
+        check(row["source_relative_path"] == relative and task["task"] == kind and task["seed"] == seed
+              and task["layout_seed"] == layout and task["parent_id"] == row["parent_id"],
+              f"Container task identity mismatch: {task_id}", failures)
+        result = json.loads((root / relative / "test_summary.json").read_text(encoding="utf-8"))
+        spec, summary = result["spec"], result["summary"]
+        check(result["id"] == task_id and result["source_digest"] == entry["source_digest"]
+              and spec["revision_source_digest"] == entry["revision_source_digest"]
+              and int(spec["test_rng_seed"]) == int(row["test_rng_seed"])
+              and summary["eval_episodes"] == (100 if kind == "test" else 30),
+              f"Container summary provenance mismatch: {task_id}", failures)
+        metrics = ["cost_percent", "energy_mJ_device_slot", "bfsr_percent"]
+        if kind == "per_slot":
+            metrics += ["decision_ms_median", "decision_ms_p95"]
+        for field in metrics:
+            check(float(row[field]) == summary[field], f"Container metric mismatch: {task_id}/{field}", failures)
+        groups[row["variant"]].append(row)
+    check(groups.keys() == {r["variant"] for r in table}, f"Container setting mismatch: {dataset}", failures)
+    for ref in table:
+        group = groups[ref["variant"]]
+        pairs = int(ref["pairs"])
+        check(len(group) == pairs and {int(r["training_seed"]) for r in group} == set(range(pairs)),
+              f"Incomplete container seeds: {dataset}/{ref['variant']}", failures)
+        for col, value in ref.items():
+            if col.endswith("_sd"):
+                metric = col[:-3]
+                check(math.isclose(statistics.stdev(float(r[metric]) for r in group), float(value), abs_tol=1e-10),
+                      f"Container sample SD mismatch: {dataset}/{ref['variant']}/{metric}", failures)
 
 
 def validate_r2_exports(sources, summary_rows, fair_seed, failures):
@@ -278,9 +411,12 @@ def main():
     data_sources = json.loads((PAPER / "data_sources.json").read_text(encoding="utf-8"))
     summary_rows = read_csv(SUMMARY / "evidence5_summary.csv")
     try:
+        validate_main_and_diagnostics(data_sources, summary_rows, failures)
+        validate_container_rows(data_sources, "fair_critics", fair_seed, fair, failures)
+        validate_container_rows(data_sources, "per_slot", slot_seed, slot, failures)
         validate_r2_exports(data_sources, summary_rows, fair_seed, failures)
-    except (KeyError, ValueError, TypeError, statistics.StatisticsError) as exc:
-        failures.append(f"Invalid supplementary per-deployment data: {exc}")
+    except (OSError, KeyError, ValueError, TypeError) as exc:
+        failures.append(f"Invalid per-deployment data: {exc}")
     check(len(summary_rows) == 65, "Summary row count must be 65", failures)
     check(data_sources["fair_critics"]["source_digest"].startswith("36c1289d"), "Fair source digest mismatch", failures)
     check(data_sources["per_slot"]["revision_source_digest"].startswith("7e9709f3"), "Per-slot revision digest mismatch", failures)
