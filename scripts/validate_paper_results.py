@@ -5,18 +5,29 @@ from __future__ import annotations
 import csv
 import json
 import math
+import re
+import statistics
 import subprocess
 from collections import defaultdict
 from pathlib import Path
+
+from export_r2_4_per_deployment import confirmation_scope, setting_identity
 
 
 ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT / "results" / "paper"
 SUMMARY = PAPER / "summary"
+REVISION_METRICS = {
+    "Failure (%)": "cost_percent", "Energy (mJ)": "energy_mJ_device_slot",
+    "BFSR (%)": "bfsr_percent", "Final lambda": "final_lambda",
+    "Slot P95 (%)": "cost_p95_percent", "Device P95 (%)": "device_failure_p95_percent",
+    "Offload x": "avg_offload_ratio", "Best AP (%)": "best_ap_percent", "AP-load CV": "ap_load_cv",
+}
+REVISION_STAGES = ("cpo", "penalty_form", "mismatch", "horizon", "ap")
 
 
 def read_csv(path):
-    with path.open(encoding="utf-8", newline="") as stream:
+    with path.open(encoding="utf-8-sig", newline="") as stream:
         return list(csv.DictReader(stream))
 
 
@@ -45,6 +56,173 @@ def compare_aggregate(seed_rows, summary_rows, key, metrics, failures):
             expected = float(target[summary_key])
             if not math.isclose(actual, expected, rel_tol=0.0, abs_tol=1e-8):
                 failures.append(f"Aggregate mismatch {group}/{summary_key}: {actual} != {expected}")
+
+
+def published_number(actual, published):
+    places = len(published.partition(".")[2])
+    return abs(actual - float(published)) <= 0.5 * 10 ** -places + 1e-10
+
+
+def validate_r2_exports(sources, summary_rows, fair_seed, failures):
+    entries = sources["per_deployment_exports"]
+    revisions = sources["revision_controls"]
+    prefix = "results/paper/per_seed/"
+    digest = r"[0-9a-f]{64}"
+    identity = r"[0-9a-f]{16}"
+    metrics = ("cost_percent", "energy_mJ_device_slot", "bfsr_percent")
+    all_tests = {}
+    for stage in (*REVISION_STAGES, "confirmation"):
+        entry = entries[stage] if stage == "confirmation" else {**revisions, **entries["revision_archive"], **entries[stage]}
+        check(entry["path"] == prefix + stage + "_per_seed.csv", f"Wrong export path: {stage}", failures)
+        check(bool(re.fullmatch(digest, entry["archive_sha256"])), f"Missing archive SHA-256: {stage}", failures)
+        for field in ("source_digest", "revision_source_digest", "addon_digest"):
+            if field in entry:
+                check(bool(re.fullmatch(digest, entry[field])), f"Invalid source identity: {stage}/{field}", failures)
+        path = ROOT / entry["path"]
+        if not path.is_file():
+            failures.append(f"Missing export: {path.name}")
+            continue
+        rows = read_csv(path)
+        groups = defaultdict(list)
+        for row in rows:
+            try:
+                key = (row["experiment"], row["variant"], int(row["N"]))
+                groups[key].append(row)
+                check(key[0] == stage or stage == "confirmation", f"Wrong stage in {path.name}: {key}", failures)
+                n, seed = int(row["N"]), int(row["train_seed"])
+                stream_base = 3900000 if stage == "confirmation" else 2900000
+                check(int(row["evaluation_rng_seed"]) == stream_base + 100 * n + seed
+                      and row["evaluation_split"] == entry["evaluation_split"]
+                      and row["eval_episodes"] == "100" and row["eval_slots"] == "20000",
+                      f"Wrong evaluation protocol: {stage}/{key}/{seed}", failures)
+                for field in ("source_digest", "revision_source_digest", "addon_digest", "protocol_hash"):
+                    check(row[field] == entry.get(field, ""), f"Wrong provenance: {stage}/{key}/{field}", failures)
+                for field, pattern in [("evaluation_task_id", identity), ("training_task_id", identity),
+                                       ("config_hash", identity), ("test_summary_sha256", digest), ("evaluation_config_sha256", digest)]:
+                    check(bool(re.fullmatch(pattern, row[field])), f"Invalid identity: {stage}/{key}/{field}", failures)
+                check(all(math.isfinite(float(row[m])) for m in metrics), f"Missing critical metric: {stage}/{key}", failures)
+                if stage in ("cpo", "horizon"):
+                    check(float(row["gamma"]) == (0.99 if key[1].endswith("0.99") else 0), f"Wrong gamma: {key}", failures)
+                if stage == "penalty_form":
+                    mode, d = key[1].removeprefix("sfr_").split("_d")
+                    check(row["penalty_mode"] == mode and float(row["d"]) == float(d), f"Wrong penalty setting: {key}", failures)
+                if stage == "ap":
+                    check(row["ap_dependent_gain"] == str(not key[1].endswith("_apind"))
+                          and row["force_ap"] == "none"
+                          and (row["actor_ap_rule"] == "max_gain") == (key[1] == "sfr_maxgain"),
+                          f"Wrong AP setting: {key}", failures)
+                if stage == "mismatch":
+                    changes = {"mec_capacity": ("bs_cpu_base", "64000000000.0", 8.0e10),
+                               "cycles": ("cycles_per_bit", "3600.0", 3000.0),
+                               "pa_efficiency": ("tx_pa_efficiency", "0.25", 0.35),
+                               "mec_sharing": ("mec_sharing", "max_min_fair", None)}
+                    for case, (field, actual, nominal) in changes.items():
+                        if key[1].startswith(f"mm_{case}_"):
+                            assumptions = json.loads(row["model_assumptions"] or "{}")
+                            expected = {field: nominal} if key[1].endswith("_sfr_wrong") and nominal is not None else {}
+                            check(row[field] == actual and assumptions == expected, f"Wrong mismatch setting: {key}", failures)
+                check(not re.search(r"[A-Za-z]:[/\\]|/public/home/|xwechat|/home/", " ".join(row.values()), re.I),
+                      f"Private path in {path.name}", failures)
+                test = row["evaluation_task_id"]
+                fingerprint = tuple(row[f] for f in ("source_digest", "test_summary_sha256", "training_task_id", "evaluation_rng_seed"))
+                check(all_tests.setdefault(test, fingerprint) == fingerprint, f"Inconsistent shared evaluation: {test}", failures)
+            except (KeyError, ValueError, TypeError) as exc:
+                failures.append(f"Invalid row in {path.name}: {exc}")
+        pairs = entry["pairs"]
+        check(len(groups) == entry["settings"] and len(rows) == entry["rows"] == len(groups) * pairs,
+              f"Wrong coverage: {stage}", failures)
+        check(len({r.get("evaluation_task_id") for r in rows}) == len(rows), f"Duplicate tests within {stage}", failures)
+        for key, group in groups.items():
+            check({(r.get("train_seed"), r.get("layout_seed")) for r in group} == {(str(i), str(1000+i)) for i in range(pairs)}
+                  and len(group) == pairs, f"Seed mismatch: {key}", failures)
+        if stage == "confirmation":
+            validate_confirmation(groups, summary_rows, entry, failures)
+        else:
+            validate_revision_table(stage, groups, failures)
+        fair_index = {r["task_id"]: r for r in fair_seed}
+        for row in rows:
+            ref = fair_index.get(row.get("evaluation_task_id"))
+            if ref:
+                check(row["training_task_id"] == ref["parent_id"] and row["evaluation_rng_seed"] == ref["test_rng_seed"]
+                      and all(float(row[m]) == float(ref[m]) for m in metrics),
+                      f"Inconsistent Fair Critics overlap: {row['evaluation_task_id']}", failures)
+
+
+def validate_revision_table(stage, groups, failures):
+    table = read_csv(PAPER / "tables" / f"{stage}.csv")
+    reference = {"penalty_form": "sfr_hinge_d0.1", "mismatch": "nominal_sfr", "ap": "sfr"}.get(stage)
+    check(groups.keys() == {(stage, r["Variant"], int(r["N"])) for r in table}, f"Table arm mismatch: {stage}", failures)
+    for row in table:
+        key = (stage, row["Variant"], int(row["N"]))
+        group = groups.get(key, [])
+        if len(group) != int(row["Pairs"]):
+            failures.append(f"Missing paired deployments: {key}")
+            continue
+        for column, metric in REVISION_METRICS.items():
+            if column not in row:
+                continue
+            vals = [float(r[metric]) for r in group]
+            for actual, published in zip((mean(vals), statistics.stdev(vals)), row[column].split("\u00b1"), strict=True):
+                check(published_number(actual, published), f"Statistic mismatch: {key}/{column}", failures)
+        if reference and key[1] != reference:
+            ref = groups.get((stage, reference, key[2]), [])
+            validate_interval(group, ref, row[f"d Energy vs {reference}"], "energy_mJ_device_slot", failures, key)
+            validate_interval(group, ref, row[f"d Failure vs {reference}"], "cost_percent", failures, key)
+
+
+def paired_statistics(rows, refs, metric, *, revision_table=False):
+    other = {(r["train_seed"], r["layout_seed"]): r for r in refs}
+    values = [float(r[metric]) - float(other[r["train_seed"], r["layout_seed"]][metric]) for r in rows]
+    m = mean(values)
+    # Match the frozen revision report's tabulated critical values.
+    critical = ({3: 4.303, 5: 2.776} if revision_table else {3: 4.302652729911275, 5: 2.7764451051977987})[len(values)]
+    half = critical * statistics.stdev(values) / math.sqrt(len(values))
+    return m, m - half, m + half
+
+
+def validate_interval(rows, refs, cell, metric, failures, key):
+    vals = re.findall(r"[+-]?\d+\.\d+", cell)
+    check(len(vals) == 3 and all(published_number(a, b) for a, b in zip(paired_statistics(rows, refs, metric, revision_table=True), vals)),
+          f"Paired interval mismatch: {key}/{metric}", failures)
+
+
+def validate_confirmation(groups, summary_rows, entry, failures):
+    scope = confirmation_scope(entry)
+    summary = [r for r in summary_rows if r["split"] == "confirmation"]
+    check(len(summary) == len({setting_identity(r) for r in summary}) == entry["archive_settings"] == len(scope)
+          and {(r["experiment"], r["variant"]) for r in summary} == scope.keys(),
+          "Confirmation archive inventory or scope differs from the summary", failures)
+    check(all(int(r["expected_seeds"]) == int(r["completed_seeds"]) == entry["pairs"] for r in summary)
+          and sum(int(r["completed_seeds"]) for r in summary) == entry["archive_rows"],
+          "Confirmation archive seed totals differ from the summary", failures)
+    index = {(r["experiment"], r["variant"], int(r["N"])): r for r in summary
+             if scope.get((r["experiment"], r["variant"])) == "exported"}
+    check(index.keys() == groups.keys(), "Confirmation arms differ from the configured export scope", failures)
+    pairs = {(r["experiment"], r["reference"], int(r["N"])): r for r in read_csv(PAPER / "per_seed/paired_comparisons.csv")}
+    reference_key = ("mechanism", "split_structured", 70)
+    for key, rows in groups.items():
+        if key not in index:
+            continue
+        ref = index[key]
+        check(all(setting_identity(row) == setting_identity(ref) for row in rows),
+              f"Confirmation eight-field setting identity mismatch: {key}", failures)
+        for col, expected in ref.items():
+            if not col.endswith(("_mean", "_std")):
+                continue
+            metric, moment = col.rsplit("_", 1)
+            vals = [float(r[metric]) for r in rows if r.get(metric)]
+            if not expected:
+                check(not vals, f"Unexpected {key}/{col}", failures)
+            else:
+                check(len(vals) == 5 and math.isclose((mean if moment == "mean" else statistics.stdev)(vals),
+                                                     float(expected), abs_tol=1e-10), f"Mismatch: {key}/{col}", failures)
+        if key != reference_key and key in pairs and reference_key in groups:
+            for metric in ("cost_percent", "energy_mJ_device_slot", "bfsr_percent"):
+                got = paired_statistics(groups[reference_key], rows, metric)
+                ref = pairs[key]
+                check(all(math.isclose(a, float(ref[p + metric]), abs_tol=1e-8)
+                          for a, p in zip(got, ("delta_", "ci95_low_", "ci95_high_"))),
+                      f"Confirmation interval mismatch: {key}/{metric}", failures)
 
 
 def main():
@@ -99,6 +277,10 @@ def main():
 
     data_sources = json.loads((PAPER / "data_sources.json").read_text(encoding="utf-8"))
     summary_rows = read_csv(SUMMARY / "evidence5_summary.csv")
+    try:
+        validate_r2_exports(data_sources, summary_rows, fair_seed, failures)
+    except (KeyError, ValueError, TypeError, statistics.StatisticsError) as exc:
+        failures.append(f"Invalid supplementary per-deployment data: {exc}")
     check(len(summary_rows) == 65, "Summary row count must be 65", failures)
     check(data_sources["fair_critics"]["source_digest"].startswith("36c1289d"), "Fair source digest mismatch", failures)
     check(data_sources["per_slot"]["revision_source_digest"].startswith("7e9709f3"), "Per-slot revision digest mismatch", failures)
@@ -129,6 +311,7 @@ def main():
     if failures:
         raise SystemExit("\n".join(failures))
     print(json.dumps({"status": "passed", "main_rows": len(main_rows), "fair_seed_rows": len(fair_seed),
+                      "additional_per_deployment_rows": sum(x["rows"] for x in data_sources["per_deployment_exports"].values() if "rows" in x),
                       "per_slot_seed_rows": len(slot_seed), "figures": len(figures)}, indent=2))
 
 

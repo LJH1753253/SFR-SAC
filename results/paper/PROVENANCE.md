@@ -55,6 +55,32 @@ Its failure and energy values reproduce the N=65 `split_exact` aggregate in
 `summary/evidence5_summary.csv`; across deployments they are 9.209346% +/-
 0.427495% and 9.042879 +/- 2.440721 mJ/device/slot (mean +/- sample SD).
 
+## Additional Per-Deployment Exports
+
+The additional [per-deployment exports](R2_4_DATA_AUDIT.md) cover CPO,
+confirmation-stream comparisons, penalty form, model mismatch, reward horizon,
+and AP association. Each row is one held-out evaluation summary, not a
+per-slot trace. Source identities and archive SHA-256 values are in
+[`data_sources.json`](data_sources.json). Revision control rows use test seed
+`2900000 + 100*N + train_seed`; confirmation rows use
+`3900000 + 100*N + train_seed` and a different source digest. Shared controls
+across tables retain the same evaluation task ID. They are not independent
+replicates. Blank fields were not applicable or were not recorded.
+
+Evidence5 contains 16 confirmation settings and 80 evaluations. This export
+includes the 12 settings reported in R1 draft 2 (60 evaluations). The
+split-actor penalty settings `beta2.5`, `beta3.25`, `beta4`, and `beta5`
+remain in the original archive, not another deployment CSV. They are distinct
+from the main-study penalty sweep and the Fair Critics fixed-penalty arms.
+See the [coverage matrix](R2_4_DATA_AUDIT.md#confirmation-coverage-complete-archive-versus-reported-scope)
+for the setting-by-setting mapping.
+
+To compare the exports against copies of the original archives without writing
+any files, run `python scripts/export_r2_4_per_deployment.py --revision
+<revision-archive> --evidence5 <evidence5-archive> --check` from the repository
+root. `scripts/validate_paper_results.py` checks the CSVs against the archived
+summary tables without requiring either archive.
+
 ## Excluded From Canonical Aggregation
 
 `results/revision_20261108/tables/per_slot.csv` is an earlier local Per-slot archive. It is retained for traceability, but excluded from `results/paper/` because its source, checkpoint, and hardware provenance differs from the container rerun.
@@ -81,5 +107,4 @@ The plotting script reads only `results/paper/tables/*.csv`, `results/paper/summ
 
 - No training or numerical optimization was run during packaging.
 - Existing historical result directories were not deleted or modified.
-- The finalization work is on a separate branch and is not merged into `main`.
 - Full checkpoints and replay buffers remain outside the public result package.

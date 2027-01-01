@@ -57,6 +57,42 @@
     "local_per_slot": "results/revision_20261108/tables/per_slot.csv",
     "reason": "Historical independent run with a different source/checkpoint provenance; retained for traceability but excluded from canonical paper results."
   },
+  "per_deployment_exports": {
+    "cpo": {"path": "results/paper/per_seed/cpo_per_seed.csv", "rows": 50, "settings": 10, "pairs": 5},
+    "penalty_form": {"path": "results/paper/per_seed/penalty_form_per_seed.csv", "rows": 18, "settings": 6, "pairs": 3},
+    "mismatch": {"path": "results/paper/per_seed/mismatch_per_seed.csv", "rows": 54, "settings": 18, "pairs": 3},
+    "horizon": {"path": "results/paper/per_seed/horizon_per_seed.csv", "rows": 18, "settings": 6, "pairs": 3},
+    "ap": {"path": "results/paper/per_seed/ap_per_seed.csv", "rows": 21, "settings": 7, "pairs": 3},
+    "confirmation": {
+      "path": "results/paper/per_seed/confirmation_per_seed.csv",
+      "rows": 60,
+      "settings": 12,
+      "pairs": 5,
+      "archive": "evidence5_results.tar.gz",
+      "archive_sha256": "5103ed67683250dd53b0c059f5f763803b161cd5e49e6390045c5bcd50e62aa8",
+      "source_digest": "e942cebacf7dd4896d0a5b5647a47fb9c8246d7982c2fe21d72ba58b2f01d7d3",
+      "addon_digest": "fc298c24ffdd4f1d86888a10551cdcaf43338e29ab05ecf97d14b108d9fe8d43",
+      "evaluation_split": "confirmation",
+      "archive_member_root": "evidence5/test/",
+      "archive_settings": 16,
+      "archive_rows": 80,
+      "settings_by_experiment": {
+        "actor_matched_penalty": {
+          "exported": ["beta2.75", "beta3"],
+          "archive_only": ["beta2.5", "beta3.25", "beta4", "beta5"]
+        },
+        "fair_reference": {"exported": ["local_first", "sac_lagrangian"], "archive_only": []},
+        "fair_rules": {"exported": ["constant_budget", "constant_matched_mixture", "mb_greedy_budget", "mb_greedy_matched_mixture"], "archive_only": []},
+        "mechanism": {"exported": ["shared_mlp", "shared_structured", "split_mlp", "split_structured"], "archive_only": []}
+      }
+    },
+    "revision_archive": {
+      "archive": "revision_remaining_results_20261108.tar.gz",
+      "archive_sha256": "8254e9bdca4adebb75ae2ebd2a414117a7c91d3d361a0c4cef8f7b938ccb434e",
+      "identity_source": "revision_controls",
+      "evaluation_split": "held_out_test"
+    }
+  },
   "figure_script": "scripts/plot_paper_results.py",
   "validator": "scripts/validate_paper_results.py",
   "contact_sheet": "results/paper/figures/Figures_contact_sheet.pdf",
