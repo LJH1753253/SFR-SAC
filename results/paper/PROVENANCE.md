@@ -11,6 +11,26 @@
 
 ## Supplementary Per-Seed Statistics
 
+[main_study_per_seed.csv](per_seed/main_study_per_seed.csv) contains 245
+per-deployment records for 49 settings, with five paired training and layout
+seeds per setting. It covers the five-method, five-scale main comparison and
+the budget, window fraction, background load, fixed penalty, and dual-update
+studies. The records are held-out evaluation summaries, not slot-level logs.
+
+The export selects `split=fill` from `evidence5/raw.csv` in the frozen
+`evidence5_results.tar.gz` archive (raw CSV SHA-256:
+`f4e55adc19179a434cb01225cc120f09086992b45ee75955b862fae8639c25d8`).
+Training and evaluation task IDs, evaluation origin, and test RNG seeds come
+from the archived manifest. The fixed test stream is `2900000 + 100*N + seed`,
+with 100 episodes of 200 slots per evaluation. The 245 rows correspond to
+220 unique evaluation task IDs: some sweep reference settings reuse an
+evaluation from the main comparison. Do not count those rows as independent
+replicates. Separate confirmation-stream experiments are not included.
+Recorded metrics retain their original precision; blanks remain blank.
+Means and sample standard deviations reproduce the corresponding rows of
+[`summary/evidence5_summary.csv`](summary/evidence5_summary.csv). No training or
+evaluation was rerun for this export.
+
 The tables [near_zero_offloading_N70.csv](per_seed/near_zero_offloading_N70.csv)
 and [main_N65_SFR_per_seed.csv](per_seed/main_N65_SFR_per_seed.csv) provide
 additional statistics for the original frozen `split_exact` main experiment,

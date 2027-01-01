@@ -3,15 +3,16 @@
   "purpose": "Machine-readable mapping from final Paper1 tables/figures to frozen source data.",
   "directory_semantics": {
     "summary": "Aggregate exports; not independent per-seed records.",
-    "per_seed": "True paired per-seed records where available. Main-scale detailed per-seed raw files are not present in this checkout."
+    "per_seed": "Paired per-deployment evaluation summaries where available; not raw per-slot logs."
   },
   "main_results": {
     "source": "results/final/tables/main_results.csv",
     "supporting_source": "results/paper/summary/evidence5_summary.csv",
+    "per_seed_source": "results/paper/per_seed/main_study_per_seed.csv",
     "scope": "N=50,55,60,65,70; SFR-SAC, Penalty SAC, Safe TD3, Lyapunov-inspired rule, Vanilla SAC",
     "completed_pairs": 5,
     "units": {"cost": "percent", "energy": "mJ/device/slot", "bfsr": "percent"},
-    "source_digest_note": "The aggregate main table is retained as the confirmed formal main-study export; detailed per-seed main raw files are not present in the current GitHub checkout."
+    "source_digest_note": "The per-seed export contains the frozen main comparison and five sensitivity and ablation families. See PROVENANCE.md for source identity and evaluation reuse."
   },
   "fair_critics": {
     "source": "results/revision_20261108/container_20261109/tables/fair_critics_container.csv",
