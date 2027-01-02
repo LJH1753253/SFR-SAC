@@ -1,7 +1,7 @@
 # Paper1 Revision Experiment Protocol
 
-This document fixes the analysis before results are inspected. All stage
-results use the revision branch and its revision source digest.
+Protocol for the comparison and control experiments. The source identity for
+each result family is listed in [Paper Results Provenance](results/paper/PROVENANCE.md).
 
 ## Common Conditions
 
@@ -22,8 +22,8 @@ results use the revision branch and its revision source digest.
 
 | Stage | Purpose | Main variables and arms | Pairs |
 |---|---|---|---:|
-| `fair_critics` | Separate critic, actor, and update-rule effects | SFR-SAC; Safe TD3; TD3 with SFR critics; TD3 with SFR critics and split actor; structured fixed penalties `beta={2,2.5,3,3.5,4.5}` | 5 |
-| `per_slot` | Compare amortized actor decisions with direct optimization | trained actor; critic descent from actor; critic descent from neutral start; full-information per-slot optimizer | 5 |
+| `fair_critics` | Separate critic, actor, and update-rule effects | SFR-SAC; Safe TD3; TD3 with SFR critics; TD3 with SFR critics and split actor; structured fixed penalties `beta={2,2.5,3,3.5,4.5}` | 5 for learners; 3 for fixed penalties |
+| `per_slot` | Compare amortized actor decisions with direct optimization | trained actor; critic descent from actor; critic descent from neutral start; full-information per-slot optimizer; 30 evaluation episodes | 5 |
 | `mismatch` | Test sensitivity to assumed physics | MEC capacity -20%; PA efficiency 0.25; cycles/bit +20%; max-min MEC sharing; SFR wrong/right constants, TD3, MB-greedy | 3 |
 | `cpo` | Add a mature constrained-RL baseline | CPO with split actor, `gamma=0` and `gamma=0.99`, `N=50...70` | 5 |
 | `horizon` | E1 immediate versus discounted generic critics | SAC MLP critics, TD3, Penalty SAC; `gamma=0` and `0.99` | 3 |

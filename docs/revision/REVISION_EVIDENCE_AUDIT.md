@@ -1,19 +1,10 @@
-# IoT-J Revision Evidence Audit
+# November 2026 Experiment Diagnostics
 
-**Audit date:** 2026-11-09
-**Scope:** read-only consistency and mechanism audit for the IoT-J supplementary experiments.
-**Repository:** SFR-SAC
+This diagnostic compares an earlier main-study evaluation with the local Fair Critics run. See the [paper report](../../results/paper/REPORT.md) for the later server Fair Critics and Per-slot results.
 
-This audit does not retrain policies, change algorithm code, or overwrite historical outputs. The diagnostic script and its generated files are in [`diagnostics/revision_evidence_audit_20261109.py`](../../diagnostics/revision_evidence_audit_20261109.py) and [`diagnostics/revision_evidence_audit_20261109/`](../../diagnostics/revision_evidence_audit_20261109/).
+The [analysis script](../../diagnostics/revision_evidence_audit_20261109.py) produced the [diagnostic tables](../../diagnostics/revision_evidence_audit_20261109/).
 
-## Executive conclusion
-
-1. **No P0 raw-result corruption was found.** The reported CSV files, summary statistics, and AP-load diagnostics are internally consistent.
-2. **The old 8.59 mJ result and the new 9.68 mJ result are not an exact same-source replication.** The evaluation stream, training length, nominal environment settings, and paired layouts match, but the source digest, hardware, and one explicit configuration field differ. The new mean is almost entirely explained by seed 0; the other four paired seeds are essentially unchanged.
-3. **The AP-independent 39.99% result is a real model-behaviour result, not a reporting bug.** With AP-independent gains, the association problem is symmetric. The learned policy concentrates traffic on two APs, creating severe load imbalance. This is a valid negative control, but it should be described as an identifiability/symmetry limitation rather than as an algorithm failure caused by a code error.
-4. **The existing fixed-penalty sweep does not provide a same-failure-rate energy match to SFR-SAC.** It supports a cost-energy trade-off curve, but not a claim that fixed penalty achieves lower energy at the same service-failure level. A targeted beta sweep below 2 would be required for that claim.
-
-## 1. Old versus Fair-Critics SFR-SAC
+## 1. Main Study and Local Fair Critics
 
 ### 1.1 Paired results
 
@@ -32,7 +23,7 @@ The energy difference is not a broad shift across all seeds. Seed 0 contributes 
 
 > The new Fair-Critics run reproduces the original operating point for four of five paired cases, while seed 0 exhibits a distinct training outcome with poorer AP balancing and lower offloading. The two aggregate means should not be treated as two independent estimates from an identical implementation.
 
-### 1.2 What is and is not matched
+### 1.2 Source and configuration differences
 
 | Item | Original archive | Fair-Critics run | Audit result |
 |---|---|---|---|
@@ -122,51 +113,12 @@ The fixed branch is enforced in [`agents/safe_sac_agent.py`](../../agents/safe_s
 | 4.5 | 4.22 +/- 1.59 | 11.68 +/- 0.93 | 99.48 +/- 0.86 |
 | **SFR-Critic reference** | **9.38 +/- 0.13** | **9.68 +/- 2.21** | **90.24 +/- 14.00** |
 
-Every tested fixed-penalty mean has lower cost than the SFR-Critic reference, but no value is close enough to establish a same-cost energy comparison. The existing table is valid as a **trade-off curve**: higher penalty pressure reduces failure and increases energy over the tested range. It does not support “fixed penalty uses less energy at the same failure rate.”
+In this local sweep, every fixed-penalty setting has lower mean failure cost than the SFR-Critic reference. The rows show the energy-failure trade-off at the tested beta values; the sweep contains no setting matched to the reference's mean failure cost.
 
-If that equal-cost comparison is important, use the same structured protocol and run a targeted beta grid below 2, for example `{1.6, 1.7, 1.8, 1.9, 2.0}`. Use at least three paired seeds for a probe and five for a final table. Do not interpolate a directly trained policy and label it as an experimental point.
-
-## 4. Evidence safe for the IoT-J paper
-
-### Safe to use as primary evidence
-
-1. **Fair-Critics main comparison** with its own five-pair mean and standard deviation, clearly labelled as the revised implementation.
-2. **Fair-Critics versus TD3 or other baselines** when both rows use the same Fair protocol, source, layout stream, and evaluation procedure.
-3. **AP-dependent association ablation**, including the learned AP branch and the max-gain rule, as evidence that AP-dependent link information improves association balance.
-4. **Latency results**, provided the hardware and timing protocol are stated.
-5. **Penalty-form and horizon/mismatch results** as sensitivity or calibration evidence, not as proof of a universal ranking.
-
-### Do not combine or overstate
-
-1. Do not pool the old 8.59 mJ mean with the new 9.68 mJ mean as if they were repetitions of one identical implementation.
-2. Do not use AP-independent 39.99% to claim that SFR-SAC generally fails; use it only as the symmetry/identifiability negative control.
-3. Do not claim fixed penalty is less energy-consuming at the same failure cost without the targeted beta sweep.
-4. Do not claim a per-device reliability guarantee from mean cost or BFSR alone.
-5. Do not describe the immediate critic setting as a long-horizon CMDP guarantee. The recorded study uses gamma=0; it is an immediate-risk predictor combined with empirical dual regulation.
-
-## 5. Priority actions
-
-### P0: none for data integrity
-
-No P0 corruption or file-mapping error was found. Formal outputs were not modified by the audit.
-
-### P1: required before final paper claims
-
-1. State that the Fair-Critics run is the revised protocol and report its own statistics; do not call it an exact reproduction of the old 8.59 mJ result.
-2. Add a short limitation explaining why AP-independent gains make association underdetermined and can cause concentrated AP usage.
-3. Label the fixed-penalty table as an energy-failure trade-off unless the targeted beta matching experiment is completed.
-4. Refresh the provenance/status description. The repository's current `docs/` tree does not contain `docs/revision/SUPPLEMENTARY_EXPERIMENT_LOG.md`; the corresponding log exists only in the separate overnight workspace. The current result package remains usable, but the supplementary log should be copied in deliberately if it is required for submission.
-
-### P2: optional strengthening
-
-1. Run the targeted beta grid `{1.6, 1.7, 1.8, 1.9, 2.0}` with five paired seeds if an equal-failure energy claim is central.
-2. Repeat the AP-independent negative control with the formal evaluation length if the reviewer asks for a full-scale robustness check. The current 5-episode diagnostic is mechanism evidence, not a replacement for the formal table.
-3. Report the Fair seed-0 anomaly as a paired-training variability case and include per-seed values in supplementary material.
-
-## 6. Reproducibility files
+## 4. Reproducibility files
 
 - Full revision results: [`results/revision_20261108/`](../../results/revision_20261108/)
-- Selected evidence narrative: [`STRONG_EVIDENCE_SUMMARY.md`](../../results/revision_20261108/STRONG_EVIDENCE_SUMMARY.md)
+- Historical experiment summary: [`STRONG_EVIDENCE_SUMMARY.md`](../../results/revision_20261108/STRONG_EVIDENCE_SUMMARY.md)
 - Fair-Critics local report: [`fair_critics_local_report.md`](../../results/revision_20261108/data/fair_critics_local_report.md)
 - Paired old/new diagnostic: [`original_vs_fair_sfr.csv`](../../diagnostics/revision_evidence_audit_20261109/original_vs_fair_sfr.csv)
 - Diagnostic JSON: [`diagnostics.json`](../../diagnostics/revision_evidence_audit_20261109/diagnostics.json)

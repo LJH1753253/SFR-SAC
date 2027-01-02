@@ -4,7 +4,7 @@ Service-Failure-Regulated Soft Actor-Critic for energy-efficient task offloading
 
 ## Research Problem
 
-The project studies joint task offloading, transmit-power control, and AP association under an aggregate service-failure budget. Workloads are completed within each service slot. Unfinished local-computing, edge-delivery, and MEC-service workload contributes to the service-failure cost.
+The project studies joint task offloading, transmit-power control, and AP association under an aggregate service-failure budget. Workloads have a one-slot deadline. Unfinished local-computing, edge-delivery, and MEC-service workload contributes to the service-failure cost.
 
 ## Method
 
@@ -24,9 +24,9 @@ The canonical Paper1 results are under [`results/paper/`](results/paper/):
 - [`per_seed/`](results/paper/per_seed/): per-deployment evaluation summaries for the main study, Fair Critics, per-slot optimization, and the reported controls. The directory also contains two checkpoint-linked diagnostics and a separate derived paired-comparisons file;
 - [Data coverage](results/paper/R2_4_DATA_AUDIT.md): maps reported results to the corresponding data files;
 - [CPU inference benchmark](results/paper/tables/latency.csv): timing percentiles;
-- [`LAMBDA_DIAGNOSTICS.md`](results/paper/LAMBDA_DIAGNOSTICS.md): recorded lambda result and code-level qualification.
+- [`LAMBDA_DIAGNOSTICS.md`](results/paper/LAMBDA_DIAGNOSTICS.md): final lambda values and dual-update rules.
 
-At `N=70`, the canonical container results report SFR-SAC at `9.38 +/- 0.16%` service-failure cost, `8.59 +/- 0.36 mJ/device/slot`, and `96.23 +/- 2.31%` BFSR. The Per-slot Actor result is `9.38 +/- 0.16%`, `8.59 +/- 0.38 mJ/device/slot`, `96.37 +/- 2.12%` BFSR, and `1.750 +/- 0.013 ms` median decision time.
+At `N=70`, the main study reports SFR-SAC at `9.38 +/- 0.16%` service-failure cost, `8.59 +/- 0.36 mJ/device/slot`, and `96.23 +/- 2.31%` BFSR. In the separate Per-slot comparison, the actor reports `9.38 +/- 0.16%` cost, `8.59 +/- 0.38 mJ/device/slot`, `96.37 +/- 2.12%` BFSR, and `1.750 +/- 0.013 ms` median decision time.
 
 ## Reproduction
 
@@ -45,7 +45,7 @@ python scripts/train_one.py --method sfr_sac --N 6 --seed 0 \
   --output runs/smoke_sfr_sac
 ```
 
-The multi-GPU training and revision runners remain available for reproducing the recorded protocols:
+Smoke checks for the main-study and control runners:
 
 ```bash
 bash run_original.sh smoke

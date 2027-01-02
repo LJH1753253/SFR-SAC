@@ -1,10 +1,8 @@
 # Per-deployment result coverage and consistency
 
-Scope: R1 draft 2 (2026-12-31), using the table numbers in the clean PDFs.
-“Covered” means that the public repository contains per-deployment
-evaluation summaries. The six additional datasets were published in
-`f2e253bb0bedc6ed1c89d0d0dceddddbe27d1c2d`.
-All CSV paths below are relative to `results/paper/`.
+This index maps the paper and supplementary tables to their evaluation data.
+Table numbers follow the 2026-12-31 manuscript version. CSV paths are relative
+to `results/paper/`.
 
 ## Public data inventory
 
@@ -31,63 +29,43 @@ These are 531 CSV rows, not 531 independent deployments. The separate
 |---|---|---:|---|---|
 | Fig. 3 and Table II | Main comparison: 25 method/scale settings; at N=70 the table also includes 2 CPO and 4 confirmation settings | 5 | `main_study_per_seed.csv`, `cpo_per_seed.csv`, `confirmation_per_seed.csv` | Covered |
 | Table III | Failure components and power: 5 main settings and confirmation-stream MB-greedy | 5 | `main_study_per_seed.csv`, `confirmation_per_seed.csv` | Covered |
-| Table IV(a) | Fair Critics learner comparison: 4 settings | 5 | `fair_critics_per_seed.csv` | Previously released container rerun |
+| Table IV(a) | Fair Critics learner comparison: 4 settings | 5 | `fair_critics_per_seed.csv` | Server evaluations |
 | Table IV(b) | Actor/critic factorial and SAC-Lagrangian: 5 settings | 5 | `confirmation_per_seed.csv` | Covered |
-| Table IV(c) | Architecture-matched fixed penalty: 5 settings | 3 | `fair_critics_per_seed.csv` | Previously released container rerun; not the confirmation-stream penalty comparison |
-| Table V | Per-slot optimization: 4 settings, 30 episodes per deployment | 5 | `per_slot_per_seed.csv` | Previously released container rerun |
+| Table IV(c) | Architecture-matched fixed penalty: 5 settings | 3 | `fair_critics_per_seed.csv` | Server evaluations; separate from the confirmation stream |
+| Table V | Per-slot optimization: 4 settings, 30 episodes per deployment | 5 | `per_slot_per_seed.csv` | Server evaluations |
 | Table VI | Hinge and linear penalties: 6 settings | 3 | `penalty_form_per_seed.csv` | Covered |
 | Table VII | Per-device summary metrics: 4 main and 2 confirmation settings | 5 | `main_study_per_seed.csv`, `confirmation_per_seed.csv` | Covered at deployment-summary level |
-| Table VIII | Budget sensitivity: 5 settings | 5 | `main_study_per_seed.csv` | Previously released |
+| Table VIII | Budget sensitivity: 5 settings | 5 | `main_study_per_seed.csv` | Covered |
 | Table S-III | SFR-SAC and CPO across scales: 5 SFR-SAC and 10 CPO settings | 5 | `main_study_per_seed.csv`, `cpo_per_seed.csv` | Covered |
 | Table S-IV | SFR-SAC confirmation reference and 6 paired comparators | 5 | `confirmation_per_seed.csv`, `paired_comparisons.csv` | Covered; the latter is a derived paired summary |
 | Table S-V | Nominal and model-mismatch controls: 18 settings | 3 | `mismatch_per_seed.csv` | Covered |
-| Table S-VI | Background load, dual granularity, fixed penalty: 10 settings | 5 | `main_study_per_seed.csv` | Previously released |
+| Table S-VI | Background load, dual granularity, fixed penalty: 10 settings | 5 | `main_study_per_seed.csv` | Covered |
 | Table S-VII | Immediate and discounted reward horizons: 6 settings | 3 | `horizon_per_seed.csv` | Covered |
 | Table S-VIII | AP association: 7 settings | 3 | `ap_per_seed.csv` | Covered |
 | Table S-IX | Actor timing: 7 policy/size/weight combinations | Not a deployment sweep | [`tables/latency.csv`](tables/latency.csv) | Benchmark percentiles only |
-| Table S-X | Window fraction sensitivity: 9 settings | 5 | `main_study_per_seed.csv` | Previously released |
+| Table S-X | Window fraction sensitivity: 9 settings | 5 | `main_study_per_seed.csv` | Covered |
 
-Table I and Tables S-I/S-II list environment settings, learning configuration,
-and baseline settings, not deployment results. The existing N=65 and N=70
-diagnostic exports are unchanged.
+Table I and Tables S-I/S-II list environment, learning, and baseline settings.
 
-## Mapping to response evidence
+## Metric and diagnostic definitions
 
-| Location or claim | Data file(s) under `per_seed/` unless noted | Evidence |
+| Metric or diagnostic | Data file(s) under `per_seed/` unless noted | Evaluation scope |
 |---|---|---|
-| R1.3 / R2.2: aggregate, slot-level and per-device reliability at N=70 | `main_study_per_seed.csv`, main / split_exact / N=70 | Five deployment-level summaries; Table VII |
-| R1.4: local, edge-delivery and MEC-service failure | `main_study_per_seed.csv`, main / split_exact / N=70 | Component means in Table III |
-| R1.5: budget slack, energy, BFSR and slot P95 | `main_study_per_seed.csv` (budget sweep); `penalty_form_per_seed.csv` (hinge rows) | Five deployments for the sweep; separate three-deployment hinge study for slot P95 |
-| R1.6: 1.75 ms evaluation-loop timing vs 1.23 ms dedicated benchmark | `per_slot_per_seed.csv` (actor); `tables/latency.csv` (SFR-SAC / N=70 / trained) | Five per-deployment medians vs one CPU benchmark summary; timing samples are not published |
-| R2.1 / R2.3: critic/actor attribution, paired uncertainty and deployment counts | `fair_critics_per_seed.csv`, `confirmation_per_seed.csv`, `paired_comparisons.csv` and the relevant control CSVs listed above | Main-test and confirmation-stream results kept separate; paired intervals are derived |
-| R2.6: incomplete ED-slot proxy | `main_study_per_seed.csv`, `confirmation_per_seed.csv` | Table VII maps to the archived `task_failure_percent` field |
-| Prior resubmission response: near-zero offloading at N=70 | `near_zero_offloading_N70.csv` | 11,840 of 7,000,000 device-slot decisions; 0.169143%, requested/executed counts equal |
+| Budget slack, energy, BFSR and slot P95 | `main_study_per_seed.csv` (budget sweep); `penalty_form_per_seed.csv` (hinge rows) | Five deployments for the sweep; three in the separate hinge study for slot P95 |
+| Actor decision latency | `per_slot_per_seed.csv` (actor); `tables/latency.csv` (SFR-SAC / N=70 / trained) | Per-slot evaluation-loop medians across five deployments (1.75 ms) and a separate CPU microbenchmark median (1.23 ms) |
+| Incomplete ED-slot proxy | `main_study_per_seed.csv`, `confirmation_per_seed.csv` | Table VII uses `task_failure_percent`, the share of device-slots with more than 1% unfinished workload |
+| Near-zero offloading at N=70 | `near_zero_offloading_N70.csv` | 11,840 of 7,000,000 device-slot decisions (0.169143%); requested and executed counts agree |
 
-The near-zero claim is in the archived November response supplied alongside
-draft 2, not in the active R1 response. The file is retained and listed in the
-data-availability inventory. R1.1, R1.2, R2.5 and R2.7 principally discuss
-model scope, algorithm behavior, notation or literature rather than additional
-deployment results. R2.4 and the manuscript data-availability statements point
-to the public data inventory, not to the full historical archives.
+## Revision and confirmation data sources
 
-## Files added and provenance
-
-| File in `per_seed/` | Rows | Settings | Pairs per setting | Frozen source | Validator |
-|---|---:|---:|---:|---|---|
-| [`cpo_per_seed.csv`](per_seed/cpo_per_seed.csv) | 50 | 10 | 5 | Revision | Pass |
-| [`confirmation_per_seed.csv`](per_seed/confirmation_per_seed.csv) | 60 | 12 | 5 | Evidence5 confirmation | Pass |
-| [`penalty_form_per_seed.csv`](per_seed/penalty_form_per_seed.csv) | 18 | 6 | 3 | Revision | Pass |
-| [`mismatch_per_seed.csv`](per_seed/mismatch_per_seed.csv) | 54 | 18 | 3 | Revision | Pass |
-| [`horizon_per_seed.csv`](per_seed/horizon_per_seed.csv) | 18 | 6 | 3 | Revision | Pass |
-| [`ap_per_seed.csv`](per_seed/ap_per_seed.csv) | 21 | 7 | 3 | Revision | Pass |
-
-Revision: `revision_remaining_results_20261108.tar.gz`, under
+**CPO, penalty form, model mismatch, reward horizon, and AP association:**
+`revision_remaining_results_20261108.tar.gz`, under
 `outputs/revision_remaining_20261107/manifest.json` and `test/<id>/`, source
 `36c1289d0f1a5bba14e49f93f8713ae2128dec4dc3b66c587520145c9eab5777`, revision
 `7e9709f3b0c2743d088af104f4fde80d2a7110c84c25ae2f81b89b2a5efeb03a`, protocol
-`25c98d2abc8b0e88`. This is not the older local Fair Critics or Per-slot archive.
+`25c98d2abc8b0e88`.
 
-Evidence5: `evidence5_results.tar.gz`, under `evidence5/manifest.json`, `raw.csv`
+**Confirmation:** `evidence5_results.tar.gz`, under `evidence5/manifest.json`, `raw.csv`
 and `test/<id>/`, source
 `e942cebacf7dd4896d0a5b5647a47fb9c8246d7982c2fe21d72ba58b2f01d7d3`, add-on
 `fc298c24ffdd4f1d86888a10551cdcaf43338e29ab05ecf97d14b108d9fe8d43`.
@@ -103,7 +81,7 @@ numeric spellings such as `3` and `3.0` are equivalent. All rows below have
 the penalty arms and is unset in the archive case for the other arms.
 `E5` is the frozen Evidence5 archive named above; its member for each test ID
 is `evidence5/test/<test_id>/test_summary.json`. `C` means
-`per_seed/confirmation_per_seed.csv` in the local working tree. For each
+[`per_seed/confirmation_per_seed.csv`](per_seed/confirmation_per_seed.csv). For each
 setting the manifest, `raw.csv`, held-out summaries and public aggregate
 agree on the setting. Train seeds 0–4 pair with layouts 1000–1004 and test
 seeds 3907000–3907004. All 80 original parent and test IDs are recorded.
@@ -113,8 +91,8 @@ seeds 3907000–3907004. All 80 original parent and test IDs are recorded.
 | actor_matched_penalty | beta2.5 | penalty_sac | confirmation | 5 | 5 | 0 | E5 | — | 5/5 | No | Archive only; not the beta=2.5 arm in Table IV(c) |
 | actor_matched_penalty | beta2.75 | penalty_sac | confirmation | 5 | 5 | 5 | E5 | C | 5/5 | No | Reported in Table S-IV |
 | actor_matched_penalty | beta3 | penalty_sac | confirmation | 5 | 5 | 5 | E5 | C | 5/5 | No | Reported in Table S-IV |
-| actor_matched_penalty | beta3.25 | penalty_sac | confirmation | 5 | 5 | 0 | E5 | — | 5/5 | No | Archive only; not reported in the draft |
-| actor_matched_penalty | beta4 | penalty_sac | confirmation | 5 | 5 | 0 | E5 | — | 5/5 | No | Archive only; not reported in the draft |
+| actor_matched_penalty | beta3.25 | penalty_sac | confirmation | 5 | 5 | 0 | E5 | — | 5/5 | No | Archive only |
+| actor_matched_penalty | beta4 | penalty_sac | confirmation | 5 | 5 | 0 | E5 | — | 5/5 | No | Archive only |
 | actor_matched_penalty | beta5 | penalty_sac | confirmation | 5 | 5 | 0 | E5 | — | 5/5 | No | Archive only; not main-stream Penalty SAC beta=5 |
 | fair_reference | local_first | local_first | confirmation | 5 | 5 | 5 | E5 | C | 5/5 | No | Reported in Table II |
 | fair_reference | sac_lagrangian | safe | confirmation | 5 | 5 | 5 | E5 | C | 5/5 | No | Reported in Table IV(b) |
@@ -131,12 +109,11 @@ The complete archive has 80 distinct evaluations. None of their test IDs
 appears in another repository deployment CSV. The four excluded groups are
 present in `evidence5/raw.csv` and the original test summaries, and have
 aggregate entries in `evidence5_summary.csv` and `paired_comparisons.csv`.
-Those aggregate entries are not alternate per-deployment exports. The draft's
-matched-penalty comparison (Table S-IV and the corresponding text) reports
-only beta=2.75 and 3. Table IV(c) uses the separate three-deployment Fair
-Critics study, including its own beta=2.5 arm. Main-study beta=5 uses the
-fixed-test stream and its own tasks. No rows are missing from the 12 reported
-confirmation settings, so the 20 archive-only observations were not added.
+Table S-IV uses the beta=2.75 and beta=3 confirmation results. Table IV(c)
+uses the separate three-deployment Fair Critics study, and main-study beta=5
+uses the fixed-test stream. The confirmation CSV contains all five deployments
+for each of the 12 reported settings; the other four settings are available as
+aggregates in the public release.
 
 For provenance, the archive-only test IDs in train-seed order are:
 
@@ -150,8 +127,7 @@ For provenance, the archive-only test IDs in train-seed order are:
 Archive SHA-256 values are recorded in [`data_sources.json`](data_sources.json).
 The per-deployment files retain configuration and summary hashes, train and
 test task IDs, evaluation resource and RNG seed. Non-learning rows use the
-protocol's paired seed and parent ID, not a claim of neural training. The two
-archives and RNG streams were kept separate.
+protocol's paired seed and parent ID for the baseline configuration.
 
 ## Validation and limits
 
@@ -167,7 +143,7 @@ archives and RNG streams were kept separate.
   revision and confirmation exports. The revision interval checks use the
   original report's tabulated critical t values. Tested discount, penalty,
   AP and mismatch parameters agree with the archived settings.
-- Direct comparison with the draft table source checked 794 mean/SD cells:
+- Comparison with the 2026-12-31 table source checked 794 mean/SD cells:
   793 agree at printed precision. Table S-V, cycles-per-bit +20%, SFR-SAC with
   true constants, prints device P95 as 22.4%. Train seeds 0, 1 and 2 record
   22.82741110328165%, 23.50946068430945% and 21.018832204741976%,
@@ -177,23 +153,19 @@ archives and RNG streams were kept separate.
   builder reads the already rounded CSV and formats device P95 again to
   one decimal; Python formatting of `22.45` as `:.1f` reproduces `22.4`.
   Formatting the full-precision mean directly yields `22.5 +/- 1.3`.
-  Recommendation: round once from the full-precision statistics, or retain
-  two decimals. No value in the draft or source data was changed.
+  Round directly from full precision when using this statistic.
 - No deployment summaries are missing for the mapped deployment experiments.
   Table S-IX is a CPU microbenchmark, not a deployment sweep. Its archive
   contains the benchmark summary for task `5207b2a9bf9400cb` but no individual
   timing samples. The public table contains the archived percentiles to three
-  decimal places. No per-deployment observations were inferred from them.
+  decimal places.
 - The export level is one summary per deployment, not every slot or device
-  trace. Within a summary, unavailable or inapplicable metrics are not
-  imputed. No experiment, training, or evaluation was run for this export.
+  trace. Unavailable or inapplicable metrics are blank.
 - Both five-row diagnostic files were matched to the corresponding main-study
   task IDs and archived checkpoint bytes and configuration fingerprints. At
   N=65, mean +/- sample SD is 9.209346 +/- 0.427495% for failure and
   9.042879 +/- 2.440721 mJ/device/slot for energy. Near-zero counts sum to
   11,840 requested and 11,840 executed; the pooled proportion is 0.169143%.
-- Independent checks reproduce the R2.1 energy-gap fraction (87.95%), the
-  19.522 pp BFSR difference, and the Table V paired failure/energy intervals.
 
 ## Data availability
 

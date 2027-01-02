@@ -33,17 +33,16 @@ Training and evaluation task IDs, evaluation origin, and test RNG seeds come
 from the archived manifest. The fixed test stream is `2900000 + 100*N + seed`,
 with 100 episodes of 200 slots per evaluation. The 245 rows correspond to
 220 unique evaluation task IDs: some sweep reference settings reuse an
-evaluation from the main comparison. Do not count those rows as independent
-replicates. Separate confirmation-stream experiments are not included.
+evaluation from the main comparison and share its evaluation task ID.
+Confirmation-stream results are published in a separate file.
 Recorded metrics retain their original precision; blanks remain blank.
 Means and sample standard deviations reproduce the corresponding rows of
-[`summary/evidence5_summary.csv`](summary/evidence5_summary.csv). No training or
-evaluation was rerun for this export.
+[`summary/evidence5_summary.csv`](summary/evidence5_summary.csv).
 
 The tables [near_zero_offloading_N70.csv](per_seed/near_zero_offloading_N70.csv)
 and [main_N65_SFR_per_seed.csv](per_seed/main_N65_SFR_per_seed.csv) provide
-additional statistics for the original frozen `split_exact` main experiment,
-not new training runs. Each uses five paired training and layout seeds, with
+additional statistics for the five frozen `split_exact` models at each scale.
+Each uses five paired training and layout seeds, with
 100 evaluation episodes of 200 slots per deployment. The original source
 digest is `e942cebacf7dd4896d0a5b5647a47fb9c8246d7982c2fe21d72ba58b2f01d7d3`.
 Each row records the training task ID, held-out test ID, test random seed,
@@ -57,7 +56,6 @@ decoded attempted-offloading ratio `x < 0.01`, not the successfully delivered
 fraction. The recorded requested and executed attempted ratios were identical
 for all decisions. Across the five models the mean and sample SD are
 0.169143% and 0.134897%, respectively; the pooled count is 11,840 of 7,000,000.
-The diagnostic was not rerun for this export.
 
 The N=65 table transcribes the original main-study per-seed test summaries.
 Its failure and energy values reproduce the N=65 `split_exact` aggregate in
@@ -77,7 +75,7 @@ across tables retain the same evaluation task ID. They are not independent
 replicates. Blank fields were not applicable or were not recorded.
 
 Evidence5 contains 16 confirmation settings and 80 evaluations. This export
-includes the 12 settings reported in R1 draft 2 (60 evaluations). The
+includes the 12 settings reported in the paper and supplement (60 evaluations). The
 split-actor penalty settings `beta2.5`, `beta3.25`, `beta4`, and `beta5`
 remain in the original archive, not another deployment CSV. They are distinct
 from the main-study penalty sweep and the Fair Critics fixed-penalty arms.
@@ -90,9 +88,11 @@ any files, run `python scripts/export_r2_4_per_deployment.py --revision
 root. `scripts/validate_paper_results.py` checks the CSVs against the archived
 summary tables without requiring either archive.
 
-## Excluded From Canonical Aggregation
+## Historical Per-Slot Evaluation
 
-`results/revision_20261108/tables/per_slot.csv` is an earlier local Per-slot archive. It is retained for traceability, but excluded from `results/paper/` because its source, checkpoint, and hardware provenance differs from the container rerun.
+The [local Per-slot evaluation](../revision_20261108/tables/per_slot.csv)
+and the [server evaluation](per_seed/per_slot_per_seed.csv) use different source,
+checkpoint, and hardware identities. The paper tables use the server evaluation.
 
 ## Units
 
@@ -110,10 +110,6 @@ python scripts/plot_paper_results.py
 python scripts/validate_paper_results.py
 ```
 
-The plotting script reads only `results/paper/tables/*.csv`, `results/paper/summary/*.csv`, and `results/paper/per_seed/*.csv`. It does not read historical output directories or hard-code experimental measurements. The validator checks table row counts, method sets, aggregate consistency, source identities, figure/contact-sheet completeness, sensitivity ordering, and core-source immutability on the finalization branch.
-
-## Integrity Notes
-
-- No training or numerical optimization was run during packaging.
-- Existing historical result directories were not deleted or modified.
-- Full checkpoints and replay buffers remain outside the public result package.
+The plotting script reads the CSVs under `tables/`, `summary/`, and `per_seed/`.
+The validator checks coverage, statistics, source identities, figure files,
+and the frozen core source tree.
