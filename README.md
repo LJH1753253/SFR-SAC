@@ -8,7 +8,7 @@ The project studies joint task offloading, transmit-power control, and AP associ
 
 ## Method
 
-SFR-SAC uses a split service-flow actor, structured reward and cost critics, continuous offloading/power actions, and a categorical AP-association branch with straight-through execution. The physical energy model uses CPU-cycle local energy and PA/circuit uplink energy. The default implementation predicts immediate slot outcomes with `gamma=0`; the repository does not claim a hard long-horizon safety guarantee.
+SFR-SAC uses a split service-flow actor, structured reward and cost critics, continuous offloading/power actions, and a categorical AP-association branch with straight-through execution. The physical energy model uses CPU-cycle local energy and PA/circuit uplink energy. The default implementation predicts immediate slot outcomes with `gamma=0`.
 
 ## Final Results
 
@@ -20,12 +20,11 @@ The canonical Paper1 results are under [`results/paper/`](results/paper/):
 - [`figures/`](results/paper/figures/): final PDF and PNG figures;
 - [`figures/Figures_contact_sheet.pdf`](results/paper/figures/Figures_contact_sheet.pdf): contact sheet for rapid visual inspection;
 - [`tables/`](results/paper/tables/): canonical CSV and LaTeX tables;
-- [`summary/`](results/paper/summary/): aggregate exports that are not independent per-seed records;
+- [`summary/`](results/paper/summary/): aggregate results;
 - [`per_seed/`](results/paper/per_seed/): per-deployment evaluation summaries for the main study, Fair Critics, per-slot optimization, and the reported controls. The directory also contains two checkpoint-linked diagnostics and a separate derived paired-comparisons file;
-- [Data coverage](results/paper/R2_4_DATA_AUDIT.md): maps manuscript and supplementary results to the corresponding data files. The independent CPU microbenchmark is available as [summary percentiles](results/paper/tables/latency.csv), not individual timing samples;
+- [Data coverage](results/paper/R2_4_DATA_AUDIT.md): maps reported results to the corresponding data files;
+- [CPU inference benchmark](results/paper/tables/latency.csv): timing percentiles;
 - [`LAMBDA_DIAGNOSTICS.md`](results/paper/LAMBDA_DIAGNOSTICS.md): recorded lambda result and code-level qualification.
-
-The public root keeps the final research entry points. Historical development runbooks and preflight notes are retained under [`docs/archive/`](docs/archive/) and are not part of the primary reader path.
 
 At `N=70`, the canonical container results report SFR-SAC at `9.38 +/- 0.16%` service-failure cost, `8.59 +/- 0.36 mJ/device/slot`, and `96.23 +/- 2.31%` BFSR. The Per-slot Actor result is `9.38 +/- 0.16%`, `8.59 +/- 0.38 mJ/device/slot`, `96.37 +/- 2.12%` BFSR, and `1.750 +/- 0.013 ms` median decision time.
 
@@ -53,9 +52,6 @@ bash run_original.sh smoke
 bash run_revision.sh smoke
 ```
 
-The full result package does not include large checkpoints or replay buffers. Historical run directories remain in the repository history and under `results/revision_20261108/` for provenance; they are not the primary reader entry point.
-
-
 ## Repository Layout
 
 ```text
@@ -70,7 +66,3 @@ results/final/      original formal main-study export
 results/revision_20261108/  revision-stage source archives
 tests/              smoke and protocol tests
 ```
-
-## Citation
-
-Citation information will be added after publication. No DOI, volume, issue, or acceptance status is claimed in this repository.
